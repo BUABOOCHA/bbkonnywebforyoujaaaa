@@ -28,11 +28,27 @@
     game: () => S.getJSON('lq_game'),
     clearGame: () => S.remove('lq_game')
   };
+  // ---------- ส่งประวัติการเล่นไป Google Sheet ----------
+  const SID = (() => { let v = SessionStore.get('lq_sid'); if (!v) { v = Math.random().toString(36).slice(2, 8); SessionStore.set('lq_sid', v); } return v; })();
+  function deviceName() {
+    const u = navigator.userAgent || '';
+    const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Linux/.test(u) ? 'Linux' : 'อื่นๆ';
+    const app = /Line\//.test(u) ? 'LINE' : /Instagram/.test(u) ? 'Instagram' : /FBAN|FBAV/.test(u) ? 'Facebook' : /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+    return os + ' · ' + app;
+  }
   function log(event, data = {}) {
-    const entry = Object.assign({ event, email: Store.email(), time: new Date().toISOString(), device: navigator.userAgent }, data);
+    let prog = { completed: {}, hearts: 0 };
+    try { prog = Store.get(); } catch (e) {}
+    const done = Object.keys(prog.completed || {}).map(Number).filter(n => !isNaN(n));
+    const entry = Object.assign({
+      event, name: Store.name() || '', email: Store.email() || '',
+      coins: done.length, totalHearts: prog.hearts || 0, reached: done.length ? Math.max(...done) : 0,
+      time: new Date().toISOString(), device: deviceName(), ua: navigator.userAgent, page: location.href.split('#')[0], session: SID
+    }, data);
     try { const h = JSON.parse(localStorage.getItem('lq_log') || '[]'); h.push(entry); localStorage.setItem('lq_log', JSON.stringify(h.slice(-200))); } catch (e) {}
     if (!C.logEndpoint) return;
-    try { fetch(C.logEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(entry) }); } catch (e) {}
+    // text/plain + no-cors = ไม่ติด CORS, ถ้าออฟไลน์หรือส่งไม่สำเร็จก็เงียบไป ไม่กวนเกม
+    try { fetch(C.logEndpoint, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(entry) }).catch(() => {}); } catch (e) {}
   }
 
   // ---------- UI helpers ----------
@@ -91,6 +107,7 @@
       <div class="credit">made with 💗 by ${esc(C.myName)}</div>`;
     $('#btn-start').onclick = () => {
       Sound.init(); Sound.play('select'); Sound.music('map');
+      log('open');
       let went = false;
       const go = () => {
         if (went) return; went = true;
@@ -307,7 +324,7 @@
         else if (hearts > prog.completed[lv.id].hearts) prog.hearts += hearts - prog.completed[lv.id].hearts;
         prog.completed[lv.id] = { hearts: Math.max(hearts, (prog.completed[lv.id] || {}).hearts || 0), at: new Date().toISOString() };
         Store.save(prog); Store.clearGame();
-        log('level_win', { level: lv.id, hearts });
+        log('level_win', { level: lv.id, hearts, first, coin: (lv.reward || {}).coinName || '' });
         showReward(lv, hearts, first);
       },
       onLose: () => log('level_lose', { level: lv.id }),
