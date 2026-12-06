@@ -21,7 +21,7 @@ window.GAME_CONFIG = {
 
   /* URL สำหรับเก็บอีเมล/ประวัติการเล่นลง Google Sheet (ดูวิธีทำใน README.md)
      เว้นว่าง = เก็บไว้ในเครื่องอย่างเดียว */
-  logEndpoint: 'https://script.google.com/macros/s/AKfycbzmHQDMeFj9mDiQ63SL9KGebGSmOxA97Tubf6pjhWctdxFzBg2e_PK5QY2YY8PqK4UUWQ/exec',
+  logEndpoint: 'https://script.google.com/macros/s/AKfycbwRXVyCXUzZ82qj0taHfgnMhqgtmVlRJuXhJ6nYmyzOfsSxsOBbPrLpc9_ZPWJ5Naf5NQ/exec',
 
   /* ===== ด่าน (เพิ่มเดือนละด่าน) =====
      type: 'chess' = หมากรุกปีศาจหมู | 'soon' = ยังไม่เปิด (โชว์ก้อนเมฆ)
